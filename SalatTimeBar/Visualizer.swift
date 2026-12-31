@@ -71,7 +71,11 @@ struct Visualizer: View {
                     .position(x: nowX, y: Self.trackY)
                 if let next {
                     let countdownWidth = 140.0
-                    let centerX = min(max(nowX, countdownWidth / 2), geometry.size.width - countdownWidth / 2)
+                    // Under the now dot, except before Fajr and after Isha, when the dot sits at an
+                    // end and the countdown reads better centered.
+                    let pinned = nowX <= left + 0.5 || nowX >= right - 0.5
+                    let followX = min(max(nowX, countdownWidth / 2), geometry.size.width - countdownWidth / 2)
+                    let centerX = pinned ? geometry.size.width / 2 : followX
                     Text("\(next.type.longDescription) in \(SmartLabel.shortDuration(next.time.timeIntervalSince(now)))")
                         .font(.system(size: 10))
                         .foregroundStyle(Color.primary)
