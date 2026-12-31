@@ -85,7 +85,7 @@ struct SalatTime: Hashable {
         switch (format) {
         case .Short:
             return self.type.shortDescription
-        case .Long:
+        case .Long, .Smart:
             return self.type.longDescription
         case .IconOnly:
             return ""
@@ -157,3 +157,71 @@ struct CurrentSalatTimes {
     }
 }
 
+
+/// The Smart menu bar label: "Asr 3:54" (no AM/PM; the salat says which half of the day),
+/// "Asr in 23m" within the hour, and "Asr now" for a while after the athan.
+struct SmartLabel: Equatable {
+    /// How long after an athan the label says "now".
+    static let nowWindow: TimeInterval = 20 * 60
+    /// How close a salat must be for a countdown.
+    static let countdownWindow: TimeInterval = 60 * 60
+    /// How close a salat must be for the accent color.
+    static let closeWindow: TimeInterval = 15 * 60
+
+    let salat: SalatTime
+    let text: String
+    /// Draw in the accent color: the salat is close or has just begun.
+    let emphasis: Bool
+
+    init?(times: [SalatTime], now: Date = .now) {
+        // A salat whose time has come counts as begun, so it reads "now", never "in 0m".
+        guard let index = times.firstIndex(where: { $0.time > now }) else {
+            return nil
+        }
+        // Sunrise ends Fajr rather than starting a salat, so it never reads "now".
+        if index > 0 {
+            let previous = times[index - 1]
+            if previous.type != .Sunrise && now.timeIntervalSince(previous.time) < Self.nowWindow {
+                self.init(salat: previous, text: "\(previous.type.longDescription) now", emphasis: true)
+                return
+            }
+        }
+        let next = times[index]
+        let left = next.time.timeIntervalSince(now)
+        if left <= Self.countdownWindow {
+            self.init(salat: next, text: "\(next.type.longDescription) in \(Self.shortDuration(left))", emphasis: left <= Self.closeWindow)
+        } else {
+            let clock = Self.clockWithoutPeriod(next.time)
+            self.init(salat: next, text: "\(next.type.longDescription) \(clock)", emphasis: false)
+        }
+    }
+
+    init(salat: SalatTime, text: String, emphasis: Bool) {
+        self.salat = salat
+        self.text = text
+        self.emphasis = emphasis
+    }
+
+    /// "3:54" on a 12-hour clock (no AM/PM), "15:54" on a 24-hour clock.
+    static func clockWithoutPeriod(_ date: Date, locale: Locale = .current, calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        let hour = parts.hour ?? 0
+        let minute = String(format: "%02d", parts.minute ?? 0)
+        let pattern = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale) ?? ""
+        if pattern.contains("a") {
+            return "\(hour % 12 == 0 ? 12 : hour % 12):\(minute)"
+        }
+        return String(format: "%02d", hour) + ":" + minute
+    }
+
+    /// "2h 54m", "2h", or "54m", rounded up so it never reads "0m" before the time.
+    static func shortDuration(_ seconds: TimeInterval) -> String {
+        let totalMinutes = Int((max(seconds, 0) + 59) / 60)
+        let hours = totalMinutes / 60
+        let minutes = totalMinutes % 60
+        if hours == 0 {
+            return "\(minutes)m"
+        }
+        return minutes == 0 ? "\(hours)h" : "\(hours)h \(minutes)m"
+    }
+}

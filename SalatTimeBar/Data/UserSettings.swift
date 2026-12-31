@@ -12,10 +12,12 @@ public enum Format: String, Identifiable {
         return self
     }
     
-    case Long, Short, IconOnly
+    case Smart, Long, Short, IconOnly
     
     var description: String {
         switch (self) {
+        case .Smart:
+            return "Smart (Asr 3:54 · in 23m · now)"
         case .Long:
             return "Long (Maghrib)"
         case .Short:
@@ -27,6 +29,7 @@ public enum Format: String, Identifiable {
     
     static var allCases: [Format] {
         return [
+            Format.Smart,
             Format.Long,
             Format.Short,
             Format.IconOnly
@@ -91,7 +94,7 @@ public class UserSettings: ObservableObject {
     /// (like "Brooklyn, Kings County, New York, United States"). Empty for a typed address.
     @AppStorage("latitude") var latitude: String = ""
     @AppStorage("longitude") var longitude: String = ""
-    @AppStorage("format") var format: Format = .Long
+    @AppStorage("format") var format: Format = .Smart
     @AppStorage("visibleTime") var visibleTime: VisibleTime = .Current
     @AppStorage("salatSchool") var salatSchool: SalatSchool = .Shafi
     @AppStorage("enableNotifications") var enableNotifications: Bool = false

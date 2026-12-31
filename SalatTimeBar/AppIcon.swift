@@ -21,14 +21,54 @@ fileprivate struct AppIconForSalatTime: View {
     }
 }
 
+/// The Smart label. Menu bar labels are drawn as monochrome templates, so the accent-colored
+/// version is rendered to a non-template image.
+fileprivate struct SmartAppIcon: View {
+    let label: SmartLabel
+
+    var body: some View {
+        if label.emphasis, let image = Self.accentImage(for: label) {
+            Image(nsImage: image)
+        } else {
+            HStack {
+                Image(systemName: label.salat.type.icon)
+                    .imageScale(.large)
+                Text(label.text)
+            }
+        }
+    }
+
+    @MainActor
+    private static func accentImage(for label: SmartLabel) -> NSImage? {
+        let font = Font(NSFont.menuBarFont(ofSize: 0))
+        let content = HStack(spacing: 5) {
+            Image(systemName: label.salat.type.icon)
+                .imageScale(.large)
+            Text(label.text)
+        }
+        .font(font)
+        .foregroundStyle(Color(nsColor: .controlAccentColor))
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
+        guard let image = renderer.nsImage else {
+            return nil
+        }
+        image.isTemplate = false
+        return image
+    }
+}
+
 struct AppIcon: View {
     @EnvironmentObject var vm: AthanTimings
     @UserSetting(\.visibleTime) var visibleTime
+    @UserSetting(\.format) var format
     
     var body: some View {
         switch self.vm.currentSalatTimes {
         case .success(let currentSalatTimes):
-            if let currentSalatTimeIndex = currentSalatTimes.currentSalatIndex {
+            if format == .Smart, let label = SmartLabel(times: currentSalatTimes.salatTimes) {
+                return AnyView(SmartAppIcon(label: label))
+            } else if let currentSalatTimeIndex = currentSalatTimes.currentSalatIndex {
                 var salatTime = currentSalatTimes.salatTimes[ visibleTime == .Previous && currentSalatTimeIndex - 1 >= 0 ? currentSalatTimeIndex - 1 : currentSalatTimeIndex]
                 if (visibleTime == .Previous && salatTime.type == .Sunrise && currentSalatTimeIndex - 2 >= 0) {
                     salatTime = currentSalatTimes.salatTimes[currentSalatTimeIndex - 2]
