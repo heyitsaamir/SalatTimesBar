@@ -47,6 +47,7 @@ fileprivate struct SettingsMenu: View {
             Menu(content: {
                 Button("Settings") {
                     openWindow(id: "UserSettings")
+                    bringSettingsToFront()
                 }
                 CheckForUpdatesView()
                 Button("Quit") {

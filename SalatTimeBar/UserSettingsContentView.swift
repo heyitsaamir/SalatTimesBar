@@ -27,6 +27,17 @@ struct UserSettingsContentView: View {
         } detail: {
             SettingsPageView(page: page)
         }
+        .onAppear(perform: bringSettingsToFront)
+    }
+}
+
+/// A menu bar app isn't active when its menu is used, so a window it opens lands behind the
+/// frontmost app's windows. Activate, then raise the Settings window once it exists.
+func bringSettingsToFront() {
+    NSApplication.shared.activate(ignoringOtherApps: true)
+    DispatchQueue.main.async {
+        let settings = NSApplication.shared.windows.first { $0.identifier?.rawValue.hasPrefix("UserSettings") == true }
+        settings?.makeKeyAndOrderFront(nil)
     }
 }
 
