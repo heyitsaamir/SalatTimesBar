@@ -86,6 +86,11 @@ public class UserSettings: ObservableObject {
     public static let shared = UserSettings()
     
     @AppStorage("address") var address: String = ""
+    /// Where `address` is, as OpenStreetMap gave it, when it was picked from a search. Times are
+    /// then fetched by coordinates, because Aladhan can't geocode some long place names
+    /// (like "Brooklyn, Kings County, New York, United States"). Empty for a typed address.
+    @AppStorage("latitude") var latitude: String = ""
+    @AppStorage("longitude") var longitude: String = ""
     @AppStorage("format") var format: Format = .Long
     @AppStorage("visibleTime") var visibleTime: VisibleTime = .Current
     @AppStorage("salatSchool") var salatSchool: SalatSchool = .Shafi

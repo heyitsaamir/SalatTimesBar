@@ -123,6 +123,8 @@ struct SettingLocationField: View {
                 }) else {
                     return
                 }
+                userSettings.latitude = newValue.latitude
+                userSettings.longitude = newValue.longitude
                 userSettings[keyPath: keyPath] = newValue.title
                 val = newValue.title
             }.listItemTint(.accentColor).frame(minHeight: 200)

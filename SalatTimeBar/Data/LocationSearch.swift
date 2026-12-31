@@ -15,10 +15,14 @@ struct Location: Identifiable, Hashable {
     
     public let title: String
     public let subtitle: String
+    public let latitude: String
+    public let longitude: String
     
-    init(title: String, description: String) {
+    init(title: String, description: String, latitude: String = "", longitude: String = "") {
         self.title = title
         self.subtitle = description
+        self.latitude = latitude
+        self.longitude = longitude
     }
     
     func hash(into hasher: inout Hasher) {
@@ -64,15 +68,17 @@ class LocationSearch: ObservableObject {
     }
     
     private func searchLocations(query: String) -> AnyPublisher<[Location], Never> {
-        let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-        let urlString = "https://nominatim.openstreetmap.org/search?city=\(encodedQuery)&format=json&limit=10"
+        // `.urlQueryAllowed` leaves `&` and `=` alone, which would cut the query short.
+        let unreserved = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
+        let encodedQuery = query.addingPercentEncoding(withAllowedCharacters: unreserved) ?? ""
+        let urlString = "https://nominatim.openstreetmap.org/search?q=\(encodedQuery)&format=json&limit=10"
         
         guard let url = URL(string: urlString) else {
             return Just([]).eraseToAnyPublisher()
         }
         
         var request = URLRequest(url: url)
-        request.setValue("YourAppName", forHTTPHeaderField: "User-Agent") // Required by Nominatim
+        request.setValue("SalatTimesBar (macOS menu bar app)", forHTTPHeaderField: "User-Agent") // Required by Nominatim
         
         return URLSession.shared.dataTaskPublisher(for: request)
             .map(\.data)
@@ -81,7 +87,9 @@ class LocationSearch: ObservableObject {
                 responses.map { response in
                     Location(
                         title: response.displayName,
-                        description: "\(response.type): \(response.lat), \(response.lon)"
+                        description: "\(response.type): \(response.lat), \(response.lon)",
+                        latitude: response.lat,
+                        longitude: response.lon
                     )
                 }
             }

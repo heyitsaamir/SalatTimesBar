@@ -13,6 +13,7 @@ struct SalatTimeBarApp: App {
     @StateObject var vm = AthanTimings.shared
     @UserSetting(\.address) var address
     @UserSetting(\.salatSchool) var salatSchool
+    @UserSetting(\.latitude) var latitude
         
     init() {
         SPUStandardUpdaterController.shared.startUpdater()
@@ -30,6 +31,8 @@ struct SalatTimeBarApp: App {
         .onChange(of: address) {
             vm.refresh()
         }.onChange(of: salatSchool) {
+            vm.refresh()
+        }.onChange(of: latitude) {
             vm.refresh()
         }
         
