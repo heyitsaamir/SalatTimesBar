@@ -8,7 +8,7 @@
 import SwiftUI
 
 /// The popover's timeline: one track across the day from Fajr to Isha, filled in the accent
-/// color up to now, a dot and short name at each salat (accent once passed, larger for the
+/// color up to now, a dot and symbol at each salat (accent once passed, larger for the
 /// next one), a dot at now, and a countdown to the next salat under it.
 struct Visualizer: View {
     /// Fajr through Isha of the day to draw.
@@ -46,9 +46,9 @@ struct Visualizer: View {
                         .fill(salat.time < now ? Color.accentColor : Color.secondary.opacity(isNext ? 0.9 : 0.5))
                         .frame(width: 4, height: 4)
                         .position(x: stopX, y: Self.trackY)
-                    Text(salat.type.shortDescription)
-                        .font(.system(size: 9, weight: isNext ? .semibold : .regular))
-                        .foregroundStyle(isNext ? Color.primary : Color.secondary)
+                    Image(systemName: salat.type.icon)
+                        .font(.system(size: 9, weight: isNext ? .bold : .regular))
+                        .foregroundStyle(salat.time < now ? Color.accentColor : isNext ? Color.primary : Color.secondary)
                         .position(x: stopX, y: Self.labelY)
                 }
                 // Now, as a small slider knob.
