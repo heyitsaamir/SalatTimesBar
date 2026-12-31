@@ -68,12 +68,17 @@ fileprivate struct SmartDemoIcon: View {
     /// at the athan, still "now", and moved on to the next salat.
     private static let offsets: [TimeInterval] = [-2 * 3600, -54 * 60, -9 * 60, 1, 15 * 60, 21 * 60]
 
+    // A plain timer: a `TimelineView` in a menu bar label makes it redraw in a tight loop.
+    @State private var tick = Date.now
+    private let timer = Timer.publish(every: 3, on: .main, in: .common).autoconnect()
+
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 3)) { context in
-            if let label = Self.label(times: times, tick: context.date) {
+        Group {
+            if let label = Self.label(times: times, tick: tick) {
                 SmartAppIcon(label: label)
             }
         }
+        .onReceive(timer) { tick = $0 }
     }
 
     private static func label(times: [SalatTime], tick: Date) -> SmartLabel? {
