@@ -58,6 +58,34 @@ fileprivate struct SmartAppIcon: View {
     }
 }
 
+#if DEBUG
+/// Debug builds only: launched with `-SmartDemo YES`, the label cycles through every Smart
+/// state for the next salat, three seconds each, so they can be seen without waiting.
+fileprivate struct SmartDemoIcon: View {
+    let times: [SalatTime]
+
+    /// Relative to the athan: over an hour before, within the hour, the last 15 minutes,
+    /// at the athan, still "now", and moved on to the next salat.
+    private static let offsets: [TimeInterval] = [-2 * 3600, -54 * 60, -9 * 60, 1, 15 * 60, 21 * 60]
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 3)) { context in
+            if let label = Self.label(times: times, tick: context.date) {
+                SmartAppIcon(label: label)
+            }
+        }
+    }
+
+    private static func label(times: [SalatTime], tick: Date) -> SmartLabel? {
+        guard let target = times.first(where: { $0.time > .now && $0.type != .Sunrise }) else {
+            return nil
+        }
+        let step = Int(tick.timeIntervalSince1970 / 3) % offsets.count
+        return SmartLabel(times: times, now: target.time.addingTimeInterval(offsets[step]))
+    }
+}
+#endif
+
 struct AppIcon: View {
     @EnvironmentObject var vm: AthanTimings
     @UserSetting(\.visibleTime) var visibleTime
@@ -66,6 +94,11 @@ struct AppIcon: View {
     var body: some View {
         switch self.vm.currentSalatTimes {
         case .success(let currentSalatTimes):
+            #if DEBUG
+            if format == .Smart && UserDefaults.standard.bool(forKey: "SmartDemo") {
+                return AnyView(SmartDemoIcon(times: currentSalatTimes.salatTimes))
+            }
+            #endif
             if format == .Smart, let label = SmartLabel(times: currentSalatTimes.salatTimes) {
                 return AnyView(SmartAppIcon(label: label))
             } else if let currentSalatTimeIndex = currentSalatTimes.currentSalatIndex {
