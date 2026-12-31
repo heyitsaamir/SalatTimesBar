@@ -175,10 +175,9 @@ echo "Current version: $CFBundleVersion"
 if [ "$CREATE_DMG" = true ]; then
     echo "Step 2: Checking for exported app..."
     if [ ! -d "$PRODUCT_DIR/$FOLDER_NAME/$PROJECT_NAME.app" ]; then
-        echo "Error: $PRODUCT_DIR/$FOLDER_NAME/$PROJECT_NAME.app does not exist."
-        echo "Please build, archive, notarize, and export the app using Xcode first."
-        echo "Make sure to export it to $PRODUCT_DIR/$FOLDER_NAME/"
-        exit 1
+        # No notarized export from Xcode: build and sign with the self-signed certificate.
+        echo "No exported app at $PRODUCT_DIR/$FOLDER_NAME/; building a self-signed one..."
+        "$SCRIPTS_DIR/build_self_signed.sh"
     fi
     
     echo "Creating DMG..."
