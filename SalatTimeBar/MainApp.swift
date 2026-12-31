@@ -37,7 +37,7 @@ struct SalatTimeBarApp: App {
         }
         
         Window("Settings", id: "UserSettings", content: {
-            UserSettingsContentView().fixedSize()
-        }).windowResizability(.contentSize).windowStyle(.titleBar)
+            UserSettingsContentView().frame(width: 700, height: 520)
+        }).windowResizability(.contentSize).windowStyle(.hiddenTitleBar)
     }
 }
