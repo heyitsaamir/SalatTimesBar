@@ -6,6 +6,23 @@
 		<description>Most recent changes with links to updates.</description>
 		<language>en</language>
         <item>
+            <title>Version 0.3.0</title>
+            <description><![CDATA[- Smart menu bar label (now the default): "Asr 3:54", then "Asr in 23m" in the last hour, and "Asr now" for 20 minutes after the athan, in your accent color when it's close.
+- New timeline in the popover: a track filled up to now with each salat's icon and a countdown to the next one.
+- Redesigned Settings, laid out like System Settings: General, Location and About.
+- Places picked from the search now get their times by coordinates, fixing places Aladhan couldn't find by name.
+- This build is self-signed rather than notarized. See the README if macOS won't open it.]]></description>
+            <pubDate>Thu, 31 Dec 2026 06:06:57 -0800</pubDate>
+            <sparkle:version>0.3.0</sparkle:version>
+            <link>https://github.com/heyitsaamir/SalatTimesBar/releases/tag/0.3.0</link>
+            <enclosure
+                url="https://github.com/heyitsaamir/SalatTimesBar/releases/download/0.3.0/SalatTimeBar.dmg"
+                sparkle:version="0.3.0"
+                sparkle:edSignature="3PxxSZ2pvJ/r/kXzGg1YcJe64hiszIFFQPHC6jfTcEcZZkfcMsXuha71sjemIYgoiwrIxGcP/Scvz7p9PAKlDA=="
+                length="2703748"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.2.6</title>
             <description><![CDATA[- Improve notification content - Now it shows what the next salat is as well.]]></description>
             <pubDate>Sun, 22 Jun 2025 20:50:10 -0700</pubDate>
