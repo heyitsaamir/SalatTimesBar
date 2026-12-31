@@ -68,8 +68,11 @@ BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" "$APP/Contents
 ENTITLEMENTS="$WORK_DIR/app.entitlements"
 sed "s/\$(PRODUCT_BUNDLE_IDENTIFIER)/$BUNDLE_ID/g" "$ENTITLEMENTS_TEMPLATE" > "$ENTITLEMENTS"
 
+# No hardened runtime (--options runtime): it is only needed for notarization, and
+# its library validation refuses to load Sparkle because a self-signed certificate
+# has no Team ID, so the app would crash at launch.
 sign() {
-    codesign --force --options runtime --timestamp=none --sign "$IDENTITY" "$@"
+    codesign --force --timestamp=none --sign "$IDENTITY" "$@"
 }
 
 echo "Signing with \"$IDENTITY\"..."

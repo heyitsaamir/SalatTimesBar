@@ -6,6 +6,19 @@
 		<description>Most recent changes with links to updates.</description>
 		<language>en</language>
         <item>
+            <title>Version 0.3.1</title>
+            <description><![CDATA[- Fix: 0.3.0 crashed at launch because macOS refused to load Sparkle into the self-signed app.]]></description>
+            <pubDate>Thu, 31 Dec 2026 06:10:16 -0800</pubDate>
+            <sparkle:version>0.3.1</sparkle:version>
+            <link>https://github.com/heyitsaamir/SalatTimesBar/releases/tag/0.3.1</link>
+            <enclosure
+                url="https://github.com/heyitsaamir/SalatTimesBar/releases/download/0.3.1/SalatTimeBar.dmg"
+                sparkle:version="0.3.1"
+                sparkle:edSignature="f7yzxvLRIcYjOvWDOzS88RwajuCLXapBgCiKtOG044h+JA+jMbKmPNb6ORoZb3eJrhVen9JJSBspRPzfm/xODg=="
+                length="2703706"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 0.3.0</title>
             <description><![CDATA[- Smart menu bar label (now the default): "Asr 3:54", then "Asr in 23m" in the last hour, and "Asr now" for 20 minutes after the athan, in your accent color when it's close.
 - New timeline in the popover: a track filled up to now with each salat's icon and a countdown to the next one.

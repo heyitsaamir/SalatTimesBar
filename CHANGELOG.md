@@ -1,3 +1,6 @@
+# 0.3.1
+- Fix: 0.3.0 crashed at launch because macOS refused to load Sparkle into the self-signed app.
+---
 # 0.3.0
 
 - Smart menu bar label (now the default): "Asr 3:54", then "Asr in 23m" in the last hour, and "Asr now" for 20 minutes after the athan, in your accent color when it's close.
