@@ -54,9 +54,13 @@ fileprivate struct SettingsMenu: View {
                     NSApplication.shared.terminate(nil)
                 }
             }) {
-                Image(systemName: "gear")
+                Image(systemName: "gearshape")
                     .imageScale(.small)
-            }.buttonStyle(.accessoryBar)
+                    .foregroundStyle(.secondary)
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
         }
     }
 }

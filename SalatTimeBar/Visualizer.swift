@@ -13,15 +13,15 @@ import SwiftUI
 struct Visualizer: View {
     /// Fajr through Isha of the day to draw.
     let day: [SalatTime]
-    /// The next salat, which may be tomorrow's Fajr.
+    /// The next salat.
     let next: SalatTime?
     var now: Date = .now
 
     private static let inset = 8.0
     private static let labelY = 6.0
     private static let trackY = 18.0
-    private static let countdownY = 36.0
-    private static let trackHeight = 3.0
+    private static let countdownY = 35.0
+    private static let trackHeight = 2.0
 
     var body: some View {
         GeometryReader { geometry in
@@ -30,7 +30,7 @@ struct Visualizer: View {
             let nowX = x(for: now, left: left, right: right)
             ZStack(alignment: .topLeading) {
                 Capsule()
-                    .fill(Color.secondary.opacity(0.3))
+                    .fill(Color.secondary.opacity(0.25))
                     .frame(width: right - left, height: Self.trackHeight)
                     .position(x: (left + right) / 2, y: Self.trackY)
                 if nowX > left {
@@ -42,49 +42,36 @@ struct Visualizer: View {
                 ForEach(day, id: \.time) { salat in
                     let isNext = salat.time == next?.time
                     let stopX = x(for: salat.time, left: left, right: right)
-                    let color = tone(for: salat, isNext: isNext)
-                    if isNext {
-                        // A ring, so it can't be mistaken for the "now" dot.
-                        Circle()
-                            .fill(Color.background)
-                            .overlay(Circle().stroke(color, lineWidth: 1.5))
-                            .frame(width: 8, height: 8)
-                            .position(x: stopX, y: Self.trackY)
-                    } else {
-                        Circle()
-                            .fill(color)
-                            .frame(width: 5, height: 5)
-                            .position(x: stopX, y: Self.trackY)
-                    }
+                    Circle()
+                        .fill(salat.time < now ? Color.accentColor : Color.secondary.opacity(isNext ? 0.9 : 0.5))
+                        .frame(width: 4, height: 4)
+                        .position(x: stopX, y: Self.trackY)
                     Text(salat.type.shortDescription)
-                        .font(.system(size: 8, weight: isNext ? .bold : .regular))
-                        .foregroundStyle(color)
+                        .font(.system(size: 9, weight: isNext ? .semibold : .regular))
+                        .foregroundStyle(isNext ? Color.primary : Color.secondary)
                         .position(x: stopX, y: Self.labelY)
                 }
+                // Now, as a small slider knob.
                 Circle()
-                    .fill(Color.primary.opacity(0.18))
-                    .frame(width: 12, height: 12)
-                    .position(x: nowX, y: Self.trackY)
-                Circle()
-                    .fill(Color.primary)
-                    .frame(width: 7, height: 7)
+                    .fill(Color.white)
+                    .frame(width: 9, height: 9)
+                    .shadow(color: .black.opacity(0.35), radius: 1, y: 0.5)
                     .position(x: nowX, y: Self.trackY)
                 if let next {
                     let countdownWidth = 140.0
-                    // Under the now dot, except before Fajr and after Isha, when the dot sits at an
-                    // end and the countdown reads better centered.
+                    // Under the knob, except before Fajr, when it sits at the start and the
+                    // countdown reads better centered.
                     let pinned = nowX <= left + 0.5 || nowX >= right - 0.5
                     let followX = min(max(nowX, countdownWidth / 2), geometry.size.width - countdownWidth / 2)
-                    let centerX = pinned ? geometry.size.width / 2 : followX
                     Text("\(next.type.longDescription) in \(SmartLabel.shortDuration(next.time.timeIntervalSince(now)))")
                         .font(.system(size: 10))
-                        .foregroundStyle(Color.primary)
+                        .foregroundStyle(Color.secondary)
                         .frame(width: countdownWidth)
-                        .position(x: centerX, y: Self.countdownY)
+                        .position(x: pinned ? geometry.size.width / 2 : followX, y: Self.countdownY)
                 }
             }
         }
-        .frame(height: 44)
+        .frame(height: 42)
     }
 
     private func x(for time: Date, left: Double, right: Double) -> Double {
@@ -93,13 +80,6 @@ struct Visualizer: View {
         }
         let clamped = min(max(time, first), last)
         return left + clamped.timeIntervalSince(first) / last.timeIntervalSince(first) * (right - left)
-    }
-
-    private func tone(for salat: SalatTime, isNext: Bool) -> Color {
-        if salat.time < now {
-            return .accentColor
-        }
-        return isNext ? .primary : .secondary
     }
 }
 
