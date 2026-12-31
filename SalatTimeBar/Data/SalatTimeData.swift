@@ -66,16 +66,42 @@ enum NetworkError: Error {
     }
 }
 
-struct Parameters: Encodable {
+/// Where to get times for: by coordinates when a place was picked from a search, else by
+/// address, which Aladhan geocodes itself.
+struct SalatPlace: Hashable {
     let address: String
-    let month: Int
-    let year: Int
-    let iso8601: String
-    let school: Int
+    let latitude: String
+    let longitude: String
+
+    var hasCoordinates: Bool { !latitude.isEmpty && !longitude.isEmpty }
+
+    var cacheKey: String { "\(address)|\(latitude),\(longitude)" }
+
+    init(address: String, latitude: String, longitude: String) {
+        self.address = address
+        self.latitude = latitude
+        self.longitude = longitude
+    }
+
+    init(_ settings: UserSettings) {
+        self.init(address: settings.address, latitude: settings.latitude, longitude: settings.longitude)
+    }
+
+    /// The `/{year}/{month}` path forms; the query-string forms now redirect to them.
+    func calendarRequest(year: Int, month: Int, school: SalatSchool) -> (url: String, parameters: [String: String]) {
+        var parameters = ["iso8601": "true", "school": String(school.rawValue)]
+        if hasCoordinates {
+            parameters["latitude"] = latitude
+            parameters["longitude"] = longitude
+            return ("https://api.aladhan.com/v1/calendar/\(year)/\(month)", parameters)
+        }
+        parameters["address"] = address
+        return ("https://api.aladhan.com/v1/calendarByAddress/\(year)/\(month)", parameters)
+    }
 }
 
 struct CurrentParameter: Hashable {
-    let address: String
+    let place: SalatPlace
     let salatSchool: SalatSchool
 }
 
@@ -115,8 +141,9 @@ class AthanTimings: ObservableObject {
         let nextMonth = currentMonth.computeDate(byAdding: .month, value: 1).startOfMonth
         print("[\(Date.now.ISO8601Format())] fetching for \(currentMonth.description) \(nextMonth.description)")
         do {
-            let dataForCurrentDate = try await self.fetcher.fetchAthanTimesIfNecessary(for: currentMonth, address: self.userSettings.address, salatSchool: self.userSettings.salatSchool)
-            let dataForNextMonthDate = try await self.fetcher.fetchAthanTimesIfNecessary(for: nextMonth, address: self.userSettings.address, salatSchool: self.userSettings.salatSchool)
+            let place = SalatPlace(self.userSettings)
+            let dataForCurrentDate = try await self.fetcher.fetchAthanTimesIfNecessary(for: currentMonth, place: place, salatSchool: self.userSettings.salatSchool)
+            let dataForNextMonthDate = try await self.fetcher.fetchAthanTimesIfNecessary(for: nextMonth, place: place, salatSchool: self.userSettings.salatSchool)
             DispatchQueue.main.async {
                 var salatTimes: [SalatTime] = []
                 var hasErrored = false
@@ -124,7 +151,7 @@ class AthanTimings: ObservableObject {
                     switch data {
                     case .success(let json):
                         salatTimes += json.times
-                        self.currentParameter = CurrentParameter(address: self.userSettings.address, salatSchool: self.userSettings.salatSchool)
+                        self.currentParameter = CurrentParameter(place: place, salatSchool: self.userSettings.salatSchool)
                     case .failure(let error):
                         self.currentSalatTimes = .failure(error)
                         hasErrored = true
@@ -147,6 +174,7 @@ class AthanTimings: ObservableObject {
         // Setup midnight timer for next refresh
         let calendar = Calendar.current
         let midnight = calendar.startOfDay(for: Date().addingTimeInterval(86400))
+        midnightTimer?.invalidate() // A settings change calls this again; don't stack timers.
         midnightTimer = Timer(fire: midnight,
                              interval: 86400,
                              repeats: true) { [weak self] midnightTimer in
@@ -177,7 +205,7 @@ class AthanTimings: ObservableObject {
     
     
     private var shouldRun: Bool {
-        if let currentParameter = self.currentParameter, (currentParameter.address != self.userSettings.address || currentParameter.salatSchool != self.userSettings.salatSchool) {
+        if let currentParameter = self.currentParameter, (currentParameter.place != SalatPlace(self.userSettings) || currentParameter.salatSchool != self.userSettings.salatSchool) {
             return true
         }
         switch (self.currentSalatTimes) {
@@ -229,7 +257,7 @@ class AthanNetworkFetcher {
         self.userSettings = userSettings
     }
     
-    func fetchAthanTimesIfNecessary(for date: Date, address: String, salatSchool: SalatSchool) async throws -> Result<StoredSalatTimes, NetworkError> {
+    func fetchAthanTimesIfNecessary(for date: Date, place: SalatPlace, salatSchool: SalatSchool) async throws -> Result<StoredSalatTimes, NetworkError> {
         let components = date.get(.year, .month)
         guard let year = components.year, let month = components.month else {
             return .failure(.InvalidDate(internalError: "Invalid year \(components.year ?? -1) or month \(components.month ?? -1)"))
@@ -239,13 +267,14 @@ class AthanNetworkFetcher {
             return .failure(.AddressNotSet(internalError: nil))
         }
         
-        let cacheKey = "\(year)|\(month)|\(address)|\(salatSchool.rawValue)"
+        let cacheKey = "\(year)|\(month)|\(place.cacheKey)|\(salatSchool.rawValue)"
         
         if let existingResult = self.cache[cacheKey] {
             return .success((startOfMonthDate: date.startOfMonth, times: existingResult))
         }
         
-        let networkResult = try await self.fetchAthanTime(for: Parameters(address: address, month: month, year: year, iso8601: "true", school: salatSchool.rawValue))
+        let request = place.calendarRequest(year: year, month: month, school: salatSchool)
+        let networkResult = try await self.fetchAthanTime(url: request.url, parameters: request.parameters)
         
         switch networkResult {
         case .success(let json):
@@ -268,10 +297,10 @@ class AthanNetworkFetcher {
         }
     }
     
-    private func fetchAthanTime(for parameters: Parameters) async throws -> Result<SalatTimesJson, NetworkError> {
+    private func fetchAthanTime(url: String, parameters: [String: String]) async throws -> Result<SalatTimesJson, NetworkError> {
         return try await withCheckedThrowingContinuation { continuation in
             //            continuation.resume(returning: .success(generatePrayerTimingsForMonth(currentTime: Date.now) as! SalatTimesJson))
-            AF.request("https://api.aladhan.com/v1/calendarByAddress", method: .get, parameters: parameters)
+            AF.request(url, method: .get, parameters: parameters)
                 .validate(statusCode: 200..<300)
                 .responseDecodable(of:SalatTimesJson.self) { response in
                 switch response.result {

@@ -47,15 +47,20 @@ fileprivate struct SettingsMenu: View {
             Menu(content: {
                 Button("Settings") {
                     openWindow(id: "UserSettings")
+                    bringSettingsToFront()
                 }
                 CheckForUpdatesView()
                 Button("Quit") {
                     NSApplication.shared.terminate(nil)
                 }
             }) {
-                Image(systemName: "gear")
+                Image(systemName: "gearshape")
                     .imageScale(.small)
-            }.buttonStyle(.accessoryBar)
+                    .foregroundStyle(.secondary)
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
         }
     }
 }
@@ -82,10 +87,8 @@ struct PopupWindow: View {
                             SingleSalatTimeView(salatTime: futureSalatTime, hasPassed: idx < currentSalatTimeIndex, isNext: idx == currentSalatTimeIndex)
                         }
                     }
-                    if let salatsForToday = currentSalatTimes.salatsForToday {
-                        Visualizer(points: salatsForToday.map({ time in
-                            VisualizerPoint(time: time.time, icon: time.type.icon, hasPassed: time.time.timeIntervalSinceNow < 0, isActive: currentSalatTimes.recentlyPassedSalatTime?.type == time.type, isNext: currentSalatTimes.currentSalatTime?.type == time.type)
-                        })).frame(height: 24)
+                    if let day = currentSalatTimes.timelineDay(), day.count == 6 {
+                        Visualizer(day: day, next: currentSalatTimes.upcomingSalat())
                     }
                 } else {
                     Text("Unknown")

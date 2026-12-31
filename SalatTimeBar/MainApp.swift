@@ -13,6 +13,7 @@ struct SalatTimeBarApp: App {
     @StateObject var vm = AthanTimings.shared
     @UserSetting(\.address) var address
     @UserSetting(\.salatSchool) var salatSchool
+    @UserSetting(\.latitude) var latitude
         
     init() {
         SPUStandardUpdaterController.shared.startUpdater()
@@ -31,10 +32,12 @@ struct SalatTimeBarApp: App {
             vm.refresh()
         }.onChange(of: salatSchool) {
             vm.refresh()
+        }.onChange(of: latitude) {
+            vm.refresh()
         }
         
         Window("Settings", id: "UserSettings", content: {
-            UserSettingsContentView().fixedSize()
-        }).windowResizability(.contentSize).windowStyle(.titleBar)
+            UserSettingsContentView().frame(width: 700, height: 520)
+        }).windowResizability(.contentSize).windowStyle(.hiddenTitleBar)
     }
 }
