@@ -149,6 +149,20 @@ struct CurrentSalatTimes {
         return Array(salatTimes[fajrIndex...lastIndex])
     }
     
+    /// The day the timeline draws: the one whose Fajr most recently passed, so after Isha the
+    /// day just ended stays (filled to its end) until the next Fajr.
+    func timelineDay(now: Date = .now) -> [SalatTime]? {
+        if let start = salatTimes.lastIndex(where: { $0.type == .Fajr && $0.time <= now }), start + 6 <= salatTimes.count {
+            return Array(salatTimes[start..<start + 6])
+        }
+        return salatsForToday
+    }
+
+    /// The first salat still to come; at its exact time it counts as begun.
+    func upcomingSalat(now: Date = .now) -> SalatTime? {
+        return salatTimes.first { $0.time > now }
+    }
+
     mutating func computeCurrentSalatIndex() {
         let currentDate = Date()
         self.currentSalatIndex = self.salatTimes.firstIndex { salatTime in
